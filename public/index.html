@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>太阳能烟囱发电模拟 - 工程化版</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-container engineering">
+    <header class="app-header">
+      <div class="header-left">
+        <h1>🏭 太阳能烟囱电站模拟系统</h1>
+        <p class="subtitle">Engineering Solar Chimney Power Plant Simulator</p>
+      </div>
+      <div class="header-right">
+        <div class="status-indicator">
+          <span class="status-dot online"></span>
+          <span>系统在线</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-engineering">
+      <aside class="left-panel">
+        <div class="panel-section">
+          <h2>⚙️ 参数配置</h2>
+          
+          <div class="control-group">
+            <label for="irradiance">太阳辐照度 (W/m²)</label>
+            <input type="range" id="irradiance" min="100" max="1200" value="800" step="10">
+            <div class="value-display">
+              <span id="irradianceValue">800</span> W/m²
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="chimneyHeight">烟囱高度 (m)</label>
+            <input type="range" id="chimneyHeight" min="50" max="1000" value="500" step="10">
+            <div class="value-display">
+              <span id="chimneyHeightValue">500</span> m
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="ambientTemp">环境温度 (°C)</label>
+            <input type="range" id="ambientTemp" min="-10" max="45" value="25" step="1">
+            <div class="value-display">
+              <span id="ambientTempValue">25</span> °C
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="collectorRadius">集热棚半径 (m)</label>
+            <input type="range" id="collectorRadius" min="50" max="500" value="250" step="10">
+            <div class="value-display">
+              <span id="collectorRadiusValue">250</span> m
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="turbineEfficiency">涡轮机效率 (%)</label>
+            <input type="range" id="turbineEfficiency" min="20" max="85" value="60" step="1">
+            <div class="value-display">
+              <span id="turbineEfficiencyValue">60</span> %
+            </div>
+          </div>
+
+          <div class="button-group">
+            <button id="calcBtn" class="btn btn-primary">🔢 计算并保存</button>
+            <button id="animateBtn" class="btn btn-secondary">⏸ 暂停动画</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>🎯 电站优化</h2>
+          <div class="optimize-form">
+            <div class="control-group">
+              <label for="budget">预算 (万元)</label>
+              <input type="number" id="budget" value="5000" min="100" max="50000">
+            </div>
+            <div class="control-group">
+              <label for="landArea">可用土地 (万m²)</label>
+              <input type="number" id="landArea" value="50" min="1" max="500">
+            </div>
+            <div class="control-group">
+              <label for="avgIrradiance">年均辐照 (W/m²)</label>
+              <input type="number" id="avgIrradiance" value="600" min="100" max="1200">
+            </div>
+            <button id="optimizeBtn" class="btn btn-success">🚀 优化设计</button>
+          </div>
+          <div id="optimizeResults" class="optimize-results"></div>
+        </div>
+      </aside>
+
+      <main class="center-panel">
+        <div class="canvas-wrapper">
+          <div class="canvas-tabs">
+            <button class="tab-btn active" data-view="3d">🏭 3D视图</button>
+            <button class="tab-btn" data-view="heatmap">🌡️ 温度场</button>
+            <button class="tab-btn" data-view="streamline">💨 流线图</button>
+          </div>
+          <canvas id="simulationCanvas" width="900" height="600"></canvas>
+          <div class="canvas-overlay">
+            <div class="legend">
+              <div class="legend-item">
+                <div class="legend-color temp-cold"></div>
+                <span>冷空气</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color temp-warm"></div>
+                <span>暖空气</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-color temp-hot"></div>
+                <span>热空气</span>
+              </div>
+            </div>
+            <div class="view-controls">
+              <label><input type="checkbox" id="showParticles" checked> 粒子</label>
+              <label><input type="checkbox" id="showIsotherms" checked> 等温线</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-dashboard">
+          <div class="metric-card primary">
+            <div class="metric-icon">⚡</div>
+            <div class="metric-content">
+              <div class="metric-value"><span id="powerDisplay">0</span> <small>kW</small></div>
+              <div class="metric-label">发电功率</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">💨</div>
+            <div class="metric-content">
+              <div class="metric-value"><span id="velocityDisplay">0</span> <small>m/s</small></div>
+              <div class="metric-label">空气流速</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">🌡️</div>
+            <div class="metric-content">
+              <div class="metric-value"><span id="deltaTDisplay">0</span> <small>°C</small></div>
+              <div class="metric-label">温升值</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">📊</div>
+            <div class="metric-content">
+              <div class="metric-value"><span id="systemEfficiencyDisplay">0</span> <small>%</small></div>
+              <div class="metric-label">系统效率</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">📈</div>
+            <div class="metric-content">
+              <div class="metric-value"><span id="buoyancyPressureDisplay">0</span> <small>Pa</small></div>
+              <div class="metric-label">浮力压头</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon">🔥</div>
+            <div class="metric-content">
+              <div class="metric-value"><span id="tOutletDisplay">0</span> <small>°C</small></div>
+              <div class="metric-label">出口温度</div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="right-panel">
+        <div class="chart-tabs">
+          <button class="chart-tab active" data-chart="power">功率曲线</button>
+          <button class="chart-tab" data-chart="temp">温度分布</button>
+          <button class="chart-tab" data-chart="yearly">年度预测</button>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="powerCurveChart"></canvas>
+        </div>
+        <div class="chart-container hidden" id="tempChartContainer">
+          <canvas id="tempProfileChart"></canvas>
+        </div>
+        <div class="chart-container hidden" id="yearlyChartContainer">
+          <canvas id="yearlyForecastChart"></canvas>
+        </div>
+
+        <div class="panel-section compact">
+          <h3>📋 详细参数</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">质量流量</span>
+              <span class="detail-value"><span id="massFlowDisplay">0</span> kg/s</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">密度差</span>
+              <span class="detail-value"><span id="densityDiffDisplay">0</span> kg/m³</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">太阳能输入</span>
+              <span class="detail-value"><span id="solarPowerDisplay">0</span> kW</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">集热有用热</span>
+              <span class="detail-value"><span id="qusefulDisplay">0</span> kW</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">热→电效率</span>
+              <span class="detail-value"><span id="thermalEfficiencyDisplay">0</span> %</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">集热面积</span>
+              <span class="detail-value" id="collectorAreaDisplay">19.6 万m²</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section compact">
+          <h3>� 快照记录</h3>
+          <div class="stats-bar compact">
+            <div class="stat-item">
+              <span class="stat-label">总记录</span>
+              <span id="totalSnapshots" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">平均</span>
+              <span id="avgPower" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">最大</span>
+              <span id="maxPower" class="stat-value">0</span>
+            </div>
+          </div>
+          <div class="snapshots-list compact" id="snapshotsList">
+            <p class="empty-message">暂无记录</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="js/thermalFramework.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
